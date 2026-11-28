@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin Panel</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f1f3f7;color:#18202c;font:15px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:16px 16px 100px}
+h1{font-size:1.4rem}h2{font-size:1.15rem;margin:0}
+.card{background:#fff;border:1px solid #d8dde6;border-radius:12px;padding:16px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+.auth{max-width:400px;margin:32px auto}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px;min-width:0}
+input,textarea{width:100%;padding:10px;border:1px solid #bcc4d0;border-radius:8px;font:inherit}
+input[type=color]{height:44px;padding:3px}
+button{cursor:pointer;border:0;border-radius:8px;padding:10px 14px;background:#1c4ed8;color:#fff;font:600 14px system-ui}
+button.alt{background:#e5e9f0;color:#18202c}button.del{background:#fde8e8;color:#a11212}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.row>*{min-width:0}.grow{flex:1 1 180px}.num{flex:0 1 110px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}nav button{white-space:nowrap;background:#e5e9f0;color:#18202c}nav button[aria-current]{background:#1c4ed8;color:#fff}
+.thumb{width:90px;height:70px;object-fit:contain;border:1px solid #d8dde6;border-radius:8px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d8dde6;padding:12px 16px;display:flex;gap:12px;justify-content:flex-end;align-items:center}
+#msg{position:fixed;top:12px;left:16px;right:16px;max-width:480px;margin:auto;background:#18202c;color:#fff;padding:12px;border-radius:8px;z-index:5}
+.share{display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid #bcc4d0}
+.preview{background:var(--bg);color:var(--text);padding:16px;border-radius:10px}
+.preview h3{color:var(--head);margin:0 0 8px}.preview div{background:var(--panel);color:var(--on-panel);padding:12px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.preview b{color:var(--price)}.preview span.b{background:var(--accent);color:var(--on-accent);border:1px solid var(--btn-edge);padding:6px 12px;border-radius:8px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;border-bottom:1px solid #d8dde6}.big{font-size:1.7rem;font-weight:700}.off{opacity:.55;text-decoration:line-through}select{width:100%;padding:10px;border:1px solid #bcc4d0;border-radius:8px;font:inherit}
+</style>
+</head>
+<body>
+<div id="recaptcha"></div>
+<div id="msg" role="status" hidden></div>
+<main id="app">Loading…</main>
+<div class="bar" id="bar" hidden><span id="dirty"></span><button id="saveBtn">Save Changes</button></div>
+<script src="theme.js"></script>
+<script type="module" src="admin.js"></script>
+</body>
+</html>
