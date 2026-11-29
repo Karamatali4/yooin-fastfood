@@ -4,15 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fast Food Menu</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#100b0a">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Poppins:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="offline" id="offline" role="status" hidden>You are offline. Menu and cart still work. To order, call us or send when internet is back.</div>
 <header class="hero"><div class="wrap">
   <div>
-    <img class="logo" id="logo" alt="" hidden>
-    <h1 class="brand" id="brand"></h1>
-    <div class="ribbon" id="subtitle"></div>
+    <h1><img class="logo" id="logo" src="assets/logo.png" alt="Yoo In"></h1>
+    <div class="ribbon" id="subtitle">Fast Food</div>
     <div class="tag" id="tagline"></div>
     <p id="slogan"></p>
     <div class="row"><a class="btn" href="#deals">See Deals</a><a class="btn" href="#menu">Order Now</a></div>
@@ -21,7 +23,7 @@
 </div></header>
 <nav aria-label="Menu categories"><div class="wrap" id="navlinks"></div></nav>
 <main class="wrap">
-  <div id="menu"></div>
+  <div id="menu"><p role="status">Loading menu…</p></div>
   <section id="deals"><h2>Deals</h2><div class="deals" id="dealGrid"></div></section>
   <section id="contact"><h2>Order &amp; Contact</h2><div class="contact">
     <div class="box"><h3>Phone</h3><p class="phone" id="phoneText"></p><div class="row"><a class="btn" id="call">Call</a><button class="ghost" id="copyPhone">Copy number</button></div></div>
@@ -34,6 +36,9 @@
 <div class="shade" id="shade" hidden><aside class="drawer" role="dialog" aria-modal="true" aria-label="Your cart">
   <div class="head"><h2>Your Cart</h2><button class="ghost" id="close">Close</button></div>
   <div id="lines"></div>
+  <button class="ghost" id="clear" type="button">Clear cart</button>
+  <div class="item"><b>Items</b><span id="subtotal"></span></div>
+  <div class="item"><b>Delivery charges</b><span id="fee"></span></div>
   <div class="item"><b>Total</b><span class="price" id="total"></span></div>
   <p class="note" id="deliv"></p>
   <form id="form" novalidate>
@@ -41,6 +46,11 @@
     <input id="phone" placeholder="Mobile number" aria-label="Mobile number" inputmode="tel" autocomplete="tel">
     <select id="area" aria-label="Delivery area"></select>
     <textarea id="addr" rows="2" placeholder="House, street, sector" aria-label="Address"></textarea>
+    <div id="locbox" class="locbox">
+      <button type="button" class="ghost" id="locate">📍 Add my pin location</button>
+      <p id="locstatus" role="status">Optional. Helps our rider find you. Your location is added to your order message.</p>
+      <div class="row" id="locactions" hidden><a class="btn" id="locview" target="_blank" rel="noopener">Check on map</a><button type="button" class="ghost" id="locremove">Remove pin</button></div>
+    </div>
     <p class="err" id="err" role="alert"></p>
     <button>Prepare Order</button>
   </form>

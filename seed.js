@@ -2,7 +2,7 @@ export default {
  "settings": {
   "name1": "Yoo",
   "name2": "in",
-  "subtitle": "Fast Food Restaurant",
+  "subtitle": "Fast Food",
   "tagline": "Taste the Real Flavor!",
   "slogan": "Good Food, Good Mood",
   "phone": "03035900160",
@@ -10,6 +10,8 @@ export default {
   "address": "Al-yasir Market, Street 59, Sector I-10/1, Islamabad",
   "areas": "I-10, I-11",
   "freeMin": 700,
+  "deliveryFee": 150,
+  "feeRule": "below",
   "logo": "",
   "hero": "assets/burger.jpg",
   "theme": [

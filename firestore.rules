@@ -20,10 +20,14 @@ service cloud.firestore {
     match /orders/{id} {
       allow read: if isAdmin() || (isStaff() && resource.data.staffUid == request.auth.uid);
       allow create: if isStaff()
-        && request.resource.data.keys().hasOnly(['staffUid','staffName','items','delivery','discount','note','total','status','createdAt'])
+        && request.resource.data.keys().hasOnly(['staffUid','staffName','items','delivery','discount','note','total','status','createdAt','syncedAt'])
         && request.resource.data.staffUid == request.auth.uid
         && request.resource.data.staffName == me().name
-        && request.resource.data.createdAt == request.time
+        // createdAt = order lene ka waqt (offline bhi), 30 din tak purana sync ho sakta hai
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdAt <= request.time + duration.value(10, 'm')
+        && request.resource.data.createdAt >= request.time - duration.value(30, 'd')
+        && request.resource.data.syncedAt == request.time
         && request.resource.data.status == 'ok'
         && request.resource.data.items is list
         && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 100

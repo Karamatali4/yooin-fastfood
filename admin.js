@@ -1,4 +1,4 @@
-import {F,config,app,auth,db,$,rs,src,today,loadContent,loadImage,uploadImage,loadOrders,when,nice} from './common.js';
+import {F,config,app,auth,db,$,rs,src,today,loadContent,loadImage,uploadImage,loadOrders,when,nice,settle} from './common.js';
 let data=null, me=null, tab='reports', dirty=false, timer, staff=[], orders=[], from=today(), to=today(), recovering=false, verifier=null, confirmation=null, verifyId=null;
 function toast(m){$('msg').textContent=m;$('msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('msg').hidden=true,5000)}
 const field=(name,label,type='text',value='',extra='')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;
@@ -75,7 +75,7 @@ function reports(){
     <div><div class="big">${rs(sum(ok))}</div>${ok.length} orders</div></div>
     <div class="card"><h2>Employee ke hisaab se</h2>${table(['Employee','Orders','Amount'],Object.values(by).map(s=>`<tr><td>${esc(s.name)}</td><td>${s.n}</td><td>${rs(s.total)}</td></tr>`))}</div>
     <div class="card"><h2>Items ki sale</h2>${table(['Item','Qty','Amount (menu price)'],Object.entries(items).sort((a,b)=>b[1].qty-a[1].qty).map(([n,x])=>`<tr><td>${esc(n)}</td><td>${x.qty}</td><td>${rs(x.total)}</td></tr>`))}</div>
-    <div class="card"><h2>Tamam orders</h2>${table(['Time','Employee','Order','Amount',''],orders.map(o=>`<tr class="${o.status==='ok'?'':'off'}"><td>${when(o)}</td><td>${esc(o.staffName)}</td><td>${o.items.map(l=>`${l.qty} x ${esc(l.name)} @ ${l.price}`).join('<br>')}${o.delivery?`<br>Delivery ${rs(o.delivery)}`:''}${o.discount?`<br>Discount ${rs(o.discount)}`:''}${o.note?`<br><small>${esc(o.note)}</small>`:''}</td><td>${rs(o.total)}</td><td><button class="${o.status==='ok'?'del':'alt'}" data-order="${o.id}">${o.status==='ok'?'Cancel':'Restore'}</button></td></tr>`))}</div>`;
+    <div class="card"><h2>Tamam orders</h2>${table(['Time','Employee','Order','Amount',''],orders.map(o=>`<tr class="${o.status==='ok'?'':'off'}"><td>${when(o)}${o.pending?'<br><b>Sync baqi</b>':''}${o.syncedAt&&o.syncedAt.toDate()-o.createdAt.toDate()>6e5?'<br><small>Der se sync: '+when({createdAt:o.syncedAt})+'</small>':''}</td><td>${esc(o.staffName)}</td><td>${o.items.map(l=>`${l.qty} x ${esc(l.name)} @ ${l.price}`).join('<br>')}${o.delivery?`<br>Delivery ${rs(o.delivery)}`:''}${o.discount?`<br>Discount ${rs(o.discount)}`:''}${o.note?`<br><small>${esc(o.note)}</small>`:''}</td><td>${rs(o.total)}</td><td><button class="${o.status==='ok'?'del':'alt'}" data-order="${o.id}">${o.status==='ok'?'Cancel':'Restore'}</button></td></tr>`))}</div>`;
 }
 const VIEWS={
   reports,
@@ -87,8 +87,8 @@ const VIEWS={
     <button class="alt" data-new="item" data-i="${i}">+ Add item</button></div>`).join('')+'<button data-new="category">+ Add new category</button>',
   deals:()=>data.deals.map((d,i)=>`<div class="card"><div class="row">${input(`deals.${i}.name`,'Deal name')}${input(`deals.${i}.price`,'Price (Rs)','number','num')}<button class="del" data-del="deals" data-i="${i}">Delete</button></div>
     <label>Deal mein kya hai (har cheez nayi line par)<textarea rows="4" data-lines="deals.${i}.includes">${esc(d.includes.join('\n'))}</textarea></label>${image(`deals.${i}.image`,'Deal photo')}</div>`).join('')+'<button data-new="deal">+ Add new deal</button>',
-  brand:()=>`<div class="card"><h2>Logo</h2><p>Logo lagane par naam ki jagah logo nazar aayega.</p>${image('settings.logo','Logo')}<h2>Main photo</h2>${image('settings.hero','Main photo')}</div>
-    <div class="card"><h2>Details</h2>${[['name1','Brand name (pehla hissa)'],['name2','Brand name (rangeen hissa)'],['subtitle','Subtitle'],['tagline','Tagline'],['slogan','Slogan'],['phone','Phone'],['whatsapp','WhatsApp number (92XXXXXXXXXX)'],['address','Address'],['areas','Free delivery areas (comma se alag)']].map(([k,l])=>input('settings.'+k,l,'text','')).join('')}${input('settings.freeMin','Free delivery minimum order (Rs)','number','')}</div>`,
+  brand:()=>`<div class="card"><h2>Logo</h2><p>App ke upar sirf logo nazar aata hai. Saaf tasveer upload karein; khali chorein to flyer wala logo dikhega.</p>${image('settings.logo','Logo')}<h2>Main photo</h2>${image('settings.hero','Main photo')}</div>
+    <div class="card"><h2>Details</h2>${[['name1','Brand name (pehla hissa)'],['name2','Brand name (rangeen hissa)'],['subtitle','Subtitle'],['tagline','Tagline'],['slogan','Slogan'],['phone','Phone'],['whatsapp','WhatsApp number (92XXXXXXXXXX)'],['address','Address'],['areas','Delivery areas (comma se alag)']].map(([k,l])=>input('settings.'+k,l,'text','')).join('')}${input('settings.deliveryFee','Delivery charges (Rs)','number','')}${input('settings.freeMin','Order limit (Rs)','number','')}<label>Charges kab lagein<select data-path="settings.feeRule">${[['below','Limit se kam order par (limit ya zyada par free)'],['above','Limit ya zyada ke order par'],['all','Har delivery order par']].map(([v,t])=>`<option value="${v}" ${data.settings.feeRule===v?'selected':''}>${t}</option>`).join('')}</select></label></div>`,
   colors:()=>`<div class="card"><h2>App colors</h2><p>3 colors aur har ek ka % chunein. Sab se zyada % wala color background banta hai, doosra buttons aur headings, teesra cards.</p>
     <div class="row"><button class="alt" data-preset="0">Blue / Yellow / White</button><button class="alt" data-preset="1">Original (flyer)</button><button class="alt" data-preset="2">Red / White / Yellow</button></div>
     ${data.settings.theme.map((_,i)=>`<div class="row">${input(`settings.theme.${i}.color`,'Color '+(i+1),'color','num')}<label class="grow"><span>Percentage: <output id="pct${i}"></output></span><input type="range" min="0" max="100" step="5" data-path="settings.theme.${i}.pct" value="${data.settings.theme[i].pct}"></label></div>`).join('')}
@@ -113,6 +113,7 @@ function submit(id,fn){
 async function addStaff(f){
   const name=f.name.trim(),email=f.email.trim();
   if(!name)throw new Error('Naam likhein');
+  if(!navigator.onLine)throw new Error('Employee add karne ke liye internet zaroori hai');
   // alag app instance, taake admin logout na ho
   const second=F.initializeApp(config,'new-staff-'+Date.now());
   try{
@@ -139,6 +140,7 @@ function validate(){
   for(const c of data.categories){c.name=name(c.name);for(const i of c.items){i.name=name(i.name);i.price=price(i.price)}}
   for(const d of data.deals){d.name=name(d.name);d.price=price(d.price);d.includes=d.includes.map(x=>x.trim()).filter(Boolean)}
   data.settings.freeMin=Math.max(0,Math.round(+data.settings.freeMin)||0);
+  data.settings.deliveryFee=Math.max(0,Math.round(+data.settings.deliveryFee)||0);
   data.settings.whatsapp=data.settings.whatsapp.replace(/\D/g,'');
 }
 function preview(){
@@ -167,8 +169,8 @@ document.addEventListener('click',async e=>{
   if(d.view)return authView(d.view);
   try{
     if(d.act){if(d.act==='today')from=to=today();else{from=$('from').value;to=$('to').value;if(!from||!to||from>to)return toast('Sahi dates chunein')}orders=await loadOrders(from,to);return panel()}
-    if(d.order){const o=orders.find(x=>x.id===d.order);if(o.status==='ok'&&!armed(b,'Confirm'))return;const status=o.status==='ok'?'cancelled':'ok';await F.updateDoc(F.doc(db,'orders',o.id),{status});o.status=status;return panel()}
-    if(d.staff){const s=staff.find(x=>x.id===d.staff);await F.updateDoc(F.doc(db,'staff',s.id),{active:!s.active});s.active=!s.active;return panel()}
+    if(d.order){const o=orders.find(x=>x.id===d.order);if(o.status==='ok'&&!armed(b,'Confirm'))return;const status=o.status==='ok'?'cancelled':'ok';await settle(F.updateDoc(F.doc(db,'orders',o.id),{status}),x=>toast(nice(x)));o.status=status;return panel()}
+    if(d.staff){const s=staff.find(x=>x.id===d.staff);await settle(F.updateDoc(F.doc(db,'staff',s.id),{active:!s.active}),x=>toast(nice(x)));s.active=!s.active;return panel()}
     if(d.resetmail){await F.sendPasswordResetEmail(auth,d.resetmail);return toast('Password reset email bhej di')}
   }catch(err){return toast(nice(err))}
   if(d.tab){tab=d.tab;if(tab==='reports'){try{orders=await loadOrders(from,to)}catch(err){toast(nice(err))}}return panel()}
@@ -185,6 +187,6 @@ document.addEventListener('click',async e=>{
 });
 function armed(b,text){if(b.dataset.armed)return true;const old=b.textContent;b.dataset.armed=1;b.textContent=text;setTimeout(()=>{delete b.dataset.armed;b.textContent=old},3000);return false}
 $('saveBtn').onclick=async()=>{
-  try{validate();await F.setDoc(F.doc(db,'app','content'),data);dirty=false;panel();toast('Save ho gaya')}catch(err){toast(nice(err))}
+  try{validate();const done=await settle(F.setDoc(F.doc(db,'app','content'),data),x=>toast(nice(x)));dirty=false;panel();toast(done?'Save ho gaya':'Phone mein save ho gaya, internet aane par sync hoga')}catch(err){toast(nice(err))}
 };
 addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
