@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Setup Check</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:640px;margin:auto;padding:16px;background:#fff;color:#18202c}li{margin-bottom:10px;overflow-wrap:anywhere}</style>
+</head>
+<body>
+<h1>Setup Check</h1>
+<ol id="out"></ol>
+<script type="module">
+const say=(ok,text)=>{const li=document.createElement('li');li.textContent=(ok?'✅ ':'❌ ')+text;document.getElementById('out').append(li)};
+async function run(){
+  const url='./firebase-config.js?check='+Date.now();
+  const r=await fetch(url,{cache:'no-store'});
+  if(!r.ok)return say(false,'firebase-config.js file nahi mili. Isay index.html wale folder mein rakhein (naam bilkul yehi ho, .txt na lage) aur dobara deploy karein.');
+  const text=await r.text();
+  if(text.includes('PASTE_HERE'))return say(false,'firebase-config.js mein abhi PASTE_HERE likha hai. Apni Firebase values bharein.');
+  if(!/export\s+default/.test(text))return say(false,'firebase-config.js ka format ghalat hai. Pehli line "export default {" honi chahiye, "const firebaseConfig =" nahi.');
+  let c;
+  try{c=(await import(url)).default}catch(e){return say(false,'firebase-config.js mein likhai ki ghalti hai (comma ya quote check karein): '+e.message)}
+  const missing=['apiKey','authDomain','projectId','appId'].filter(k=>!c?.[k]);
+  if(missing.length)return say(false,'firebase-config.js mein ye values nahi hain: '+missing.join(', '));
+  say(true,'firebase-config.js theek hai. Project: '+c.projectId);
+  let res,body;
+  try{
+    res=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(c.projectId)}/databases/(default)/documents/app/content?key=${encodeURIComponent(c.apiKey)}`,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    body=await res.json();
+  }catch(e){return say(false,'Firebase tak pahunch nahi ho rahi. Internet, ad blocker ya VPN check karein. '+e.message)}
+  const m=body.error?.message||'';
+  if(res.ok)return say(true,'Database aur menu theek hain. App ko do dafa reload karein.');
+  if(res.status===404&&/database/i.test(m))return say(false,'Firestore database nahi bani. Firebase > Firestore Database > Create database. Database ID "(default)" honi chahiye.');
+  if(res.status===404&&/^Document/i.test(m))return say(true,'Database theek hai. Menu abhi save nahi hua: admin panel > Menu > Save Changes.');
+  if(/has not been used|is disabled/i.test(m))return say(false,'Cloud Firestore API band hai. Firebase mein Firestore Database banayein. '+m);
+  if(/api key/i.test(m))return say(false,'apiKey ghalat hai ya is par pabandi hai. '+m);
+  if(res.status===403)return say(false,'Ijazat nahi mili. Firebase > Firestore > Rules mein firestore.rules ka poora text paste karke Publish karein. '+m);
+  say(false,'Error '+res.status+': '+m);
+}
+run().catch(e=>say(false,e.message));
+</script>
+</body>
+</html>

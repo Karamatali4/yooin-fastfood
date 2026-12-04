@@ -65,6 +65,7 @@ $('menu').innerHTML=CATS.map(c=>`<section id="cat-${c.id}"><h2>${esc(c.name)}</h
 $('dealGrid').innerHTML=DEALS.map(d=>`<article class="deal">${pic(d.image,d.name)}<div><h3>${esc(d.name)}</h3><ul>${d.includes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><span class="price">${rs(d.price)}</span><button data-add="${d.id}">Add to Cart</button></div></article>`).join('');
 if([...$('area').options].some(o=>o.value===chosen))$('area').value=chosen;
 render();
+if(window.__splashDone)window.__splashDone();
 }
 function render(){
   if(!S)return;
@@ -115,4 +116,4 @@ $('form').onsubmit=e=>{
 $('copyOrder').onclick=e=>copy($('out').value,e.currentTarget,$('out'));
 const net=()=>$('offline').hidden=navigator.onLine;
 addEventListener('online',net);addEventListener('offline',net);net();
-watchContent(show,()=>{$('menu').innerHTML='<p>Menu could not load. Connect to the internet once, then it will also work offline.</p>'});
+watchContent(show,()=>{if(window.__splashDone)window.__splashDone();$('menu').innerHTML='<p>Menu could not load. Connect to the internet once, then it will also work offline.</p>'});
